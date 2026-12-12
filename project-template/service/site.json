@@ -1,0 +1,27 @@
+{
+  "name": "Harbor Point Conference Center",
+  "customer": "Harbor Point Hospitality Group",
+  "address": "1200 Lakeshore Dr, Grand Haven, MI",
+  "status": "in-service",
+  "installDate": "2025-08-22",
+  "warrantyEnd": "2026-08-22",
+  "projectManager": "Patrick",
+  "systems": [
+    "Q-SYS Core 110f, 2x I/O-8 Flex",
+    "Shure MXA920 ceiling mics (4)",
+    "Visionary Solutions PacketAV encoders/decoders",
+    "Lutron lighting integration via Q-SYS plugin"
+  ],
+  "rooms": ["Ballroom A", "Ballroom B", "Pre-function", "Boardroom"],
+  "network": [
+    { "label": "AV VLAN", "value": "VLAN 40, 10.40.0.0/24" },
+    { "label": "Core", "value": "10.40.0.10" },
+    { "label": "Switch", "value": "Netgear M4250 at 10.40.0.2" }
+  ],
+  "contacts": [
+    { "name": "Dana Whitfield", "role": "Facilities manager", "phone": "616-555-0142" },
+    { "name": "Marcus Lee", "role": "IT", "phone": "616-555-0187" }
+  ],
+  "access": "Check in at front desk. Rack room key with security. Park in service lot off Harbor St.",
+  "notes": "Ballroom partition sensor drives combine mode. Default scene loads at 6 AM."
+}

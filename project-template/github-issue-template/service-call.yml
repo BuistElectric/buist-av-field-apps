@@ -1,0 +1,26 @@
+name: Service call
+description: Log a service problem for this site
+title: "[Service] "
+labels: ["service"]
+body:
+  - type: input
+    id: rooms
+    attributes:
+      label: Room(s)
+      placeholder: Ballroom A
+  - type: textarea
+    id: symptom
+    attributes:
+      label: Symptom
+      description: What the customer reported or what you found
+    validations:
+      required: true
+  - type: textarea
+    id: cause
+    attributes:
+      label: Cause
+  - type: textarea
+    id: fix
+    attributes:
+      label: Fix
+      description: What you did. Settings, firmware, part numbers.
