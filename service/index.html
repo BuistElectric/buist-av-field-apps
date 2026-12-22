@@ -511,7 +511,8 @@ const inWarranty=p=>p.warrantyEnd&&p.warrantyEnd>=today();
 
 /* ---------- GitHub ---------- */
 async function gh(path,{raw=false,method='GET',body}={}){
- const r=await fetch('https://api.github.com'+path,{method,headers:{Authorization:`Bearer ${cfg.token}`,Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+ // no-store: the same URL is read as raw text and as JSON (for its sha), so a cached reply can be the wrong format or a stale sha
+ const r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:`Bearer ${cfg.token}`,Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
  if(!r.ok){const e=new Error(r.status===401?'Token rejected. Check it in settings.':r.status===403?'Token lacks permission for this.':r.status===404?'Not found, or the token cannot see it.':`GitHub error ${r.status}`);e.status=r.status;throw e}
  return r.status===204?null:raw?r.text():r.json()}
 const enc=p=>p.split('/').map(encodeURIComponent).join('/');
