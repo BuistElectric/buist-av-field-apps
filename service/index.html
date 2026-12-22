@@ -503,7 +503,7 @@ function md(src,ctx){if(!src)return'';const out=[];let list=null;
 
 /* ---------- state ---------- */
 let cfg=store.get('bsh.cfg',{org:'BuistElectric',hub:'Buist-AV-Service-Hub-App',token:'',tech:''});
-const st={live:false,projects:[],sel:null,tab:'history',filter:'all',q:'',eq:'',open:new Set(),gen:null,fresh:{},commFull:{},copen:new Set(),cf:'all'};
+const st={live:false,projects:[],sel:null,tab:'history',filter:'all',q:'',eq:'',statF:'all',open:new Set(),gen:null,fresh:{},commFull:{},copen:new Set(),cf:'all'};
 const statusOf=p=>p.entries.some(e=>e.status==='open')?'open':p.entries.some(e=>e.status==='monitoring')?'monitoring':p.entries.length?'resolved':'none';
 const lastVisit=p=>p.entries.reduce((a,e)=>e.date>a?e.date:a,'');
 const openCount=p=>p.entries.filter(e=>e.status==='open').length;
@@ -654,7 +654,7 @@ function renderDetail(){const main=$('#main');
   +(ct?` Commissioning ${ct.tests?Math.round((ct.pass+ct.fail)/ct.tests*100):0}% complete, ${ct.punchOpen} of ${ct.punch} punch items open.`:'');
  const hIco=s==='open'?'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h0"/></svg>':s==='monitoring'?'<svg width="30" height="30" viewBox="0 0 24 24" fill="var(--hv)" stroke="#404040" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>':'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--g2)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
  const wOut=p.warrantyEnd&&!inWarranty(p);
- const ents=p.entries.filter(e=>{const q=st.eq.toLowerCase();return(!q||JSON.stringify(e).toLowerCase().includes(q))&&(st.typeF?e.type===st.typeF:true)});
+ const ents=p.entries.filter(e=>{const q=st.eq.toLowerCase();return(!q||JSON.stringify(e).toLowerCase().includes(q))&&(st.typeF?e.type===st.typeF:true)&&(st.statF==='open'?e.status!=='resolved':st.statF==='closed'?e.status==='resolved':true)});
  const fr=st.fresh[p.repo];
  main.innerHTML=`<span class="btab">Service record</span><div class="dh"><button class="back" id="back">← All sites</button>
  <div class="dt"><div style="flex:1 1 320px"><h2>${esc(p.name)}</h2><p class="sub">${esc([p.customer,p.address].filter(Boolean).join(', '))}</p></div>
@@ -666,6 +666,7 @@ function renderDetail(){const main=$('#main');
  <div class="tabs" role="tablist">${[['history','History',p.entries.length],...(p.commissioning?[['comm','Commissioning',p.commissioning.totals.rooms]]:[]),['site','Site info'],['access','Access and contacts']].map(([k,l,n])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${l}${n!=null?`<small>${n}</small>`:''}</button>`).join('')}</div>
  <div class="body">${st.tab==='history'?`<div class="tools"><input id="eq" type="search" placeholder="Filter this site's history" value="${esc(st.eq)}" aria-label="Filter history">
   <select id="tf" aria-label="Visit type"><option value="">All record types</option>${Object.entries(TYPE).map(([k,v])=>`<option value="${k}" ${st.typeF===k?'selected':''}>${v}</option>`).join('')}</select>
+  <div class="chips" role="group" aria-label="Filter history by status">${[['all','All','Show every record'],['open','Open','Open and monitoring'],['closed','Closed','Resolved only']].map(([k,l,h])=>`<button type="button" class="chip" data-sf="${k}" aria-pressed="${st.statF===k}" title="${h}">${l}</button>`).join('')}</div>
   <span class="fresh">${st.live?(fr?`Pulled live from repo at ${fr.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'From index'):''}</span>${st.live?'<button class="btn" id="pull" style="height:40px">Refresh</button>':''}</div>
   ${ents.length?`<ul class="tl">${ents.map(e=>entryCard(e,p)).join('')}</ul>`:`<div class="empty">${p.entries.length?'Nothing in this site\'s history matches.':'No visits logged for this site yet. Use Log a visit to start its record.'}</div>`}`
  :st.tab==='comm'&&p.commissioning?renderComm(p)
@@ -720,7 +721,7 @@ function render(){renderList();renderDetail();
  paintLive();
  $('#sampleNote').style.display=st.live?'none':''}
 
-function select(repo){st.sel=repo;st.tab='history';st.eq='';st.typeF='';st.q='';$('#q').value='';
+function select(repo){st.sel=repo;st.tab='history';st.eq='';st.typeF='';st.statF='all';st.q='';$('#q').value='';
  if(repo&&location.hash!=='#'+repo)history.replaceState(null,'','#'+repo);render();scrollTo({top:0});
  const p=st.projects.find(x=>x.repo===repo);if(st.live&&p&&!st.fresh[repo])refreshProject(p).then(()=>st.sel===repo&&render()).catch(()=>{})}
 
@@ -805,7 +806,8 @@ document.addEventListener('click',ev=>{const t=ev.target;
  const ed=t.closest('[data-edit]');if(ed){if(ed.dataset.repo!==st.sel){select(ed.dataset.repo)}const p=st.projects.find(x=>x.repo===st.sel);const e=p?.entries.find(x=>x.id===ed.dataset.edit);if(e)openLog(e,!!ed.dataset.resolve);return}
  const tab=t.closest('[data-tab]');if(tab){st.tab=tab.dataset.tab;renderDetail();return}
  const cr=t.closest('[data-croom]');if(cr){const id=cr.dataset.croom;st.copen.has(id)?st.copen.delete(id):st.copen.add(id);renderDetail();return}
- const chip=t.closest('.chip');if(chip){st.filter=chip.dataset.f;$$('.chip').forEach(c=>c.setAttribute('aria-pressed',c===chip));renderList();return}
+ const sf=t.closest('[data-sf]');if(sf){st.statF=sf.dataset.sf;renderDetail();$(`[data-sf=${st.statF}]`)?.focus();return}
+ const chip=t.closest('[data-f]');if(chip){st.filter=chip.dataset.f;$$('[data-f]').forEach(c=>c.setAttribute('aria-pressed',c===chip));renderList();return}
  const cp=t.closest('[data-copy]');if(cp){navigator.clipboard?.writeText(cp.dataset.copy).then(()=>toast('Copied '+cp.dataset.copy),()=>{});return}
  if(t.closest('#back')){st.sel=null;st.q='';$('#q').value='';history.replaceState(null,'',location.pathname+location.search);render();return}
  if(t.closest('#logBtn')){openLog();return}
