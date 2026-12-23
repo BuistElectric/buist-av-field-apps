@@ -400,6 +400,10 @@ body.pm-mode .locin:placeholder-shown{display:none}
      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
      <div><b>Project overview</b><span>Every room at a glance</span></div><em id="ovwPct"></em>
     </button>
+    <button class="site ovw" id="outstandingBtn" onclick="showOutstanding()" aria-current="false">
+     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 11h6M9 15h4"/></svg>
+     <div><b>Outstanding items</b><span>Open punch items in every room</span></div><em id="outstandingCount"></em>
+    </button>
     <div id="roomChips"></div>
    </div>
    <div class="lfoot edit-only"><button class="btn small" onclick="addRoom()">+ Add room</button></div>
@@ -1388,7 +1392,12 @@ body.pm-mode .locin:placeholder-shown{display:none}
     const container = document.getElementById('roomChips');
     const summary = document.getElementById('roomSummary');
     const ovw = document.getElementById('ovwBtn');
-    if (ovw) ovw.setAttribute('aria-current', String(isProjectView()));
+    if (ovw) ovw.setAttribute('aria-current', String(currentTab === 'dashboard'));
+    const outstanding = state.rooms.reduce((n, r) => n + roomStats(r).punchOpen, 0);
+    document.getElementById('outstandingBtn').setAttribute('aria-current', String(currentTab === 'punch' && punchViewMode === 'all'));
+    const outEl = document.getElementById('outstandingCount');
+    outEl.textContent = outstanding ? `${outstanding} open` : 'None';
+    outEl.className = outstanding ? 'o' : '';
     const pctEl = document.getElementById('ovwPct');
     let tests = 0, done = 0;
     state.rooms.forEach(r => { const s = roomStats(r); tests += r.tests.length; done += s.pass + s.fail; });
@@ -1937,6 +1946,15 @@ body.pm-mode .locin:placeholder-shown{display:none}
     punchViewMode = 'room';
     document.body.classList.add('det');
     switchTab('dashboard');
+    renderPunchTab();
+    if (window.innerWidth <= 900) window.scrollTo({ top: 0 });
+  }
+  // Every room's open and in-progress punch items in one list.
+  function showOutstanding() {
+    punchViewMode = 'all';
+    punchStatusFilter = 'open';
+    document.body.classList.add('det');
+    switchTab('punch');
     renderPunchTab();
     if (window.innerWidth <= 900) window.scrollTo({ top: 0 });
   }
