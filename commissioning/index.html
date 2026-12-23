@@ -235,6 +235,7 @@ body:not(.pm-mode) td>div[style*="margin-top:4px"]{display:none}
 /* punch tables: give the description room to breathe */
 #punchTabBody th:nth-child(2){width:28%!important}
 #punchTabBody th:nth-child(7){width:auto!important}
+.punch-updated{font-size:13px;color:var(--mute);padding:2px 8px 4px}
 td input[type=date]{min-width:0;width:auto;font-size:14px}
 body.pm-mode .locin:placeholder-shown{display:none}
 
@@ -1283,11 +1284,26 @@ body.pm-mode .locin:placeholder-shown{display:none}
   }
 
   // ---------- PUNCH LIST ----------
+  // `updated` is an ISO timestamp set whenever an item is added or edited here.
+  // Items saved before this field existed don't have one until their next edit.
+  function punchUpdatedHtml(p) {
+    const d = p.updated ? new Date(p.updated) : null;
+    if (!d || isNaN(d.getTime())) return 'Updated: not recorded';
+    return 'Updated ' + escapeHtml(d.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }));
+  }
+  function stampPunch(p) {
+    p.updated = new Date().toISOString();
+    // Update just this cell, so typing in the row keeps focus.
+    document.querySelectorAll('#punchTabBody .punch-updated').forEach(el => {
+      if (el.dataset.updatedFor === p.id) el.innerHTML = punchUpdatedHtml(p);
+    });
+  }
   function addPunch() {
     const room = activeRoom(); if (!room) return;
     room.punch.push({
       id: uid(), description: '', severity: 'med', assignee: '', status: 'open',
-      resolution: '', created: new Date().toISOString().slice(0,10)
+      resolution: '', created: new Date().toISOString().slice(0,10),
+      updated: new Date().toISOString()
     });
     markDirty();
     renderPunchTab(); renderDashboard(); updateBadges(); renderRoomChips();
@@ -1303,6 +1319,7 @@ body.pm-mode .locin:placeholder-shown{display:none}
     const p = room.punch.find(x => x.id === id);
     if (!p) return;
     p[field] = value;
+    stampPunch(p);
     markDirty();
     if (field === 'severity' || field === 'status') { renderPunchTab(); renderDashboard(); renderRoomChips(); }
   }
@@ -1312,6 +1329,7 @@ body.pm-mode .locin:placeholder-shown{display:none}
     const p = (room.punch || []).find(x => x.id === punchId);
     if (!p) return;
     p[field] = value;
+    stampPunch(p);
     markDirty();
     if (field === 'severity' || field === 'status') { renderPunchTab(); renderDashboard(); renderRoomChips(); }
   }
@@ -1608,7 +1626,8 @@ body.pm-mode .locin:placeholder-shown{display:none}
             <div style="margin-top:4px;"><span class="status-pill ${p.status}">${statusLabel(p.status)}</span></div>
           </td>
           <td><textarea rows="1" oninput="updatePunch('${p.id}','resolution',this.value)">${escapeHtml(p.resolution)}</textarea></td>
-          <td><input type="date" value="${escapeHtml(p.created)}" oninput="updatePunch('${p.id}','created',this.value)" /></td>
+          <td><input type="date" value="${escapeHtml(p.created)}" oninput="updatePunch('${p.id}','created',this.value)" />
+            <div class="punch-updated" data-updated-for="${escapeHtml(p.id)}">${punchUpdatedHtml(p)}</div></td>
           <td class="action-cell">
             <button class="btn danger small" onclick="removePunch('${p.id}')">Delete</button>
           </td>
@@ -1641,7 +1660,7 @@ body.pm-mode .locin:placeholder-shown{display:none}
                 <th style="width:14%">Assigned To</th>
                 <th style="width:12%">Status</th>
                 <th style="width:25%">Resolution Notes</th>
-                <th style="width:10%">Created</th>
+                <th style="width:10%">Created / Updated</th>
                 <th class="action-cell" style="width:6%"></th>
               </tr>
             </thead>
@@ -1703,7 +1722,8 @@ body.pm-mode .locin:placeholder-shown{display:none}
             <div style="margin-top:4px;"><span class="status-pill ${p.status}">${statusLabel(p.status)}</span></div>
           </td>
           <td><textarea rows="1" oninput="updatePunchInRoom('${room.id}','${p.id}','resolution',this.value)">${escapeHtml(p.resolution)}</textarea></td>
-          <td><input type="date" value="${escapeHtml(p.created)}" oninput="updatePunchInRoom('${room.id}','${p.id}','created',this.value)" /></td>
+          <td><input type="date" value="${escapeHtml(p.created)}" oninput="updatePunchInRoom('${room.id}','${p.id}','created',this.value)" />
+            <div class="punch-updated" data-updated-for="${escapeHtml(p.id)}">${punchUpdatedHtml(p)}</div></td>
           <td class="action-cell">
             <button class="btn danger small" onclick="removePunchInRoom('${room.id}','${p.id}')">Delete</button>
           </td>
@@ -1735,7 +1755,7 @@ body.pm-mode .locin:placeholder-shown{display:none}
                 <th style="width:12%">Assigned To</th>
                 <th style="width:11%">Status</th>
                 <th style="width:20%">Resolution Notes</th>
-                <th style="width:9%">Created</th>
+                <th style="width:9%">Created / Updated</th>
                 <th class="action-cell" style="width:6%"></th>
               </tr>
             </thead>
