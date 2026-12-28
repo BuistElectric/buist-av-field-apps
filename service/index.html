@@ -70,6 +70,9 @@ aside.pane{overflow:hidden;position:sticky;top:16px;max-height:calc(100vh - 32px
 .chip{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--soft);font-size:14px;color:var(--ink2)}
 .chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
 .list{overflow:auto;padding:6px}
+.lt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.lh .lt p{margin:0}
+.lt .btn,.lt .btn svg{flex:none}
 .site{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 10px;align-items:start;width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:12px 12px}
 .site:hover{background:var(--soft)}
 .site[aria-current=true]{background:var(--gt)}
@@ -281,7 +284,7 @@ mark{background:var(--hv);color:#404040;border-radius:3px;padding:0 1px}
  <aside class="pane" aria-label="Sites">
   <div><span class="btab">Sites</span></div>
   <div class="lh">
-   <p id="fleet">Loading…</p>
+   <div class="lt"><p id="fleet">Loading…</p><button class="btn pri" id="addBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add site</button></div>
    <div class="chips" role="group" aria-label="Filter sites">
     <button class="chip" data-f="all" aria-pressed="true">All sites</button>
     <button class="chip" data-f="open" aria-pressed="false">Open issues</button>
@@ -359,6 +362,30 @@ mark{background:var(--hv);color:#404040;border-radius:3px;padding:0 1px}
     <div class="f w"><label for="hAccess">How to get in</label><textarea id="hAccess" placeholder="Where to check in, parking, rack room key"></textarea></div>
    </div>
    <div class="fa"><span class="msg" id="hoMsg"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="hoSave">Hand over</button></div>
+  </form>
+ </div>
+</div>
+<div class="ov" id="adOv" role="dialog" aria-modal="true" aria-labelledby="adT">
+ <div class="sheet">
+  <header><h2 id="adT">Add a site</h2><button class="btn" data-close>Cancel</button></header>
+  <form id="adF" novalidate>
+   <p class="note" id="adNote"></p>
+   <div class="fg">
+    <div class="f w"><label for="aRepo">Project repo</label><input id="aRepo" list="aRepos" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Start typing the repo name"><datalist id="aRepos"></datalist><small>The site's private repo on GitHub. If it doesn't have one yet, create it on GitHub first.</small></div>
+    <div class="f w"><label for="aName">Site name</label><input id="aName"></div>
+    <div class="f"><label for="aCust">Customer</label><input id="aCust" placeholder="Customer or owner"></div>
+    <div class="f"><label for="aPm">Project manager</label><input id="aPm"></div>
+    <div class="f w"><label for="aAddr">Site address</label><input id="aAddr" placeholder="Street, city, state"></div>
+    <div class="f"><label for="aDate">Install date</label><input id="aDate" type="date"><small>Leave blank if you don't know it.</small></div>
+    <div class="f"><label for="aWar">Warranty ends</label><input id="aWar" type="date"><small>Leave blank if there is none.</small></div>
+    <div class="f w"><label for="aRooms">Rooms</label><input id="aRooms" placeholder="Boardroom, Training room"><small>Separate with commas.</small></div>
+    <div class="f w"><label for="aSys">Systems</label><textarea id="aSys" placeholder="One per line, e.g. Q-SYS Core 110f"></textarea></div>
+    <div class="f"><label for="aCName">Site contact</label><input id="aCName" placeholder="Name"></div>
+    <div class="f"><label for="aCPhone">Contact phone</label><input id="aCPhone" type="tel" placeholder="269-555-0100"></div>
+    <div class="f w"><label for="aAccess">How to get in</label><textarea id="aAccess" placeholder="Where to check in, parking, rack room key"></textarea></div>
+    <div class="f w"><label for="aNotes">Site notes</label><textarea id="aNotes"></textarea></div>
+   </div>
+   <div class="fa"><span class="msg" id="adMsg" role="status"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="adSave">Add site</button></div>
   </form>
  </div>
 </div>
@@ -789,6 +816,49 @@ $('#hoF').addEventListener('submit',async ev=>{ev.preventDefault();const p=st.pr
   await refreshProject(p).catch(()=>{});Object.assign(p,site,{hasSiteFile:true});saveIndex(`${p.repo} handed over`);st.open.add(path);$('#hoOv').classList.remove('on');render();toast(`${p.name} handed over to service`)}
  catch(x){msg.textContent=x.message;msg.className='msg err'}finally{$('#hoSave').disabled=false}});
 
+/* ---------- add a site that never went through commissioning ---------- */
+const repoTitle=n=>n.replace(/[-_]+/g,' ').trim();
+function putSite(p){const k=st.projects.findIndex(x=>x.repo===p.repo);if(k>=0)st.projects[k]=p;else st.projects.push(p)}
+function showSite(p){putSite(p);st.fresh[p.repo]=new Date();delete st.commFull[p.repo];st.filter='all';$$('[data-f]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f==='all'));$('#adOv').classList.remove('on');select(p.repo);
+ if(!st.live)return;saveIndex(`${p.repo} added`);
+ // a rescan that was already running may have read this repo before the profile was saved
+ if(refreshing)refreshing.then(()=>{if(!st.live||st.projects.some(x=>x.repo===p.repo&&x.hasSiteFile===p.hasSiteFile))return;putSite(p);saveIndex(`${p.repo} added`);render()})}
+async function fillRepos(){const have=new Set(st.projects.filter(p=>p.hasSiteFile||p.commissioning).map(p=>p.repo)),org=cfg.org,names=[];
+ try{for(let page=1;;page++){const b=await gh(`/orgs/${org}/repos?type=all&sort=pushed&per_page=100&page=${page}`);
+   names.push(...b.filter(r=>r.private&&!r.archived&&r.name!==cfg.hub&&!have.has(r.name)).map(r=>r.name));if(b.length<100)break}}catch{} // the name can still be typed in
+ if(org===cfg.org)$('#aRepos').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('')}
+function openAdd(){$('#adF').reset();$('#aRepos').innerHTML='';$('#adMsg').textContent='';$('#adMsg').className='msg';
+ $('#adNote').textContent=st.live?`For sites that were never set up in the Commissioning app. Saves the site profile to service/site.json in the repo you pick under ${cfg.org}. You can log visits right after.`:'Sample mode: the site stays in this browser tab and is not saved to GitHub.';
+ $('#aPm').value=cfg.tech||store.get('bsh.tech','');if(st.live)fillRepos();
+ $('#adOv').classList.add('on');setTimeout(()=>$('#aRepo').focus(),30)}
+// accepts "repo", "owner/repo" or a github.com link
+function readRepo(v){const m=/^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/)?(?:([\w.-]+)\/)?([\w.-]+?)(?:\.git)?\/?$/i.exec(v.trim());return m?{owner:m[1]||cfg.org,repo:m[2]}:null}
+$('#aRepo').addEventListener('change',()=>{const r=readRepo($('#aRepo').value);if(r&&!$('#aName').value.trim())$('#aName').value=repoTitle(r.repo)});
+$('#adF').addEventListener('submit',async ev=>{ev.preventDefault();if($('#adSave').disabled)return;const msg=$('#adMsg'),val=id=>$(id).value.trim(),bad=m=>{msg.textContent=m;msg.className='msg err'};
+ const r=readRepo(val('#aRepo'));
+ if(!r){bad(val('#aRepo')?'That doesn\'t look like a repo name.':'Pick the project repo.');$('#aRepo').focus();return}
+ if(r.owner.toLowerCase()!==cfg.org.toLowerCase()){bad(`The repo has to be under ${cfg.org}.`);return}
+ if(!val('#aName')){bad('Fill in the site name.');$('#aName').focus();return}
+ const site={name:val('#aName'),customer:val('#aCust'),address:val('#aAddr'),status:'in-service',installDate:$('#aDate').value,warrantyEnd:$('#aWar').value,projectManager:val('#aPm'),
+  systems:val('#aSys').split('\n').map(s=>s.trim()).filter(Boolean),rooms:val('#aRooms').split(',').map(s=>s.trim()).filter(Boolean),network:[],
+  contacts:val('#aCName')||val('#aCPhone')?[{name:val('#aCName'),role:'Site contact',phone:val('#aCPhone')}]:[],access:val('#aAccess'),notes:val('#aNotes')};
+ const known=st.projects.find(p=>p.repo.toLowerCase()===r.repo.toLowerCase());
+ if(!st.live){if(known){bad('That repo is already in the site list.');return}
+  showSite({repo:r.repo,url:'',pushedAt:'',...site,hasSiteFile:true,commissioning:null,entries:[]});toast('Added in this tab only (sample mode)');return}
+ $('#adSave').disabled=true;msg.className='msg';msg.textContent='Checking the repo…';
+ try{const repo=await gh(`/repos/${cfg.org}/${encodeURIComponent(r.repo)}`);
+  if(!repo.private){bad('That repo is public. Site details can only go in a private repo.');return}
+  if(repo.archived){bad('That repo is archived. Unarchive it on GitHub first.');return}
+  if(repo.name===cfg.hub){bad('That repo holds the site list. Pick the site\'s own repo.');return}
+  const found=await scanRepo(repo);
+  if(found?.hasSiteFile){showSite(found);toast('This site already has a profile, so nothing was changed');return}
+  if(found?.commissioning){showSite(found);toast('This site is in commissioning. Use Hand over to service.');return}
+  msg.textContent='Saving the site profile…';
+  try{await gh(`/repos/${cfg.org}/${repo.name}/contents/service/site.json`,{method:'PUT',body:{message:`Add site to Service Hub: site profile (${cfg.tech||store.get('bsh.tech','')||'Service Hub'})`,content:b64(JSON.stringify(site,null,2)+'\n')}})}
+  catch(x){if(x.status===403||x.status===404)throw new Error('Your GitHub sign-in can\'t save to that repo. It needs Contents write access.');throw x}
+  showSite({...(found||{repo:repo.name,url:repo.html_url,pushedAt:repo.pushed_at,commissioning:null,entries:await issueEntries(repo).catch(()=>[])}),...site,hasSiteFile:true});toast(`${site.name} added`)}
+ catch(x){bad(x.message)}finally{$('#adSave').disabled=false}});
+
 /* ---------- settings ---------- */
 function openSet(){$('#sOrg').value=cfg.org;$('#sHub').value=cfg.hub;$('#sTok').value=cfg.token;$('#sTech').value=cfg.tech||store.get('bsh.tech','');$('#sApp').value=cfg.app||APP_DEFAULT;$('#setMsg').textContent='';$('#setOv').classList.add('on');setTimeout(()=>$('#sTok').focus(),30)}
 $('#setF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('#setMsg');m.className='msg';m.textContent='Connecting…';
@@ -811,6 +881,7 @@ document.addEventListener('click',ev=>{const t=ev.target;
  const cp=t.closest('[data-copy]');if(cp){navigator.clipboard?.writeText(cp.dataset.copy).then(()=>toast('Copied '+cp.dataset.copy),()=>{});return}
  if(t.closest('#back')){st.sel=null;st.q='';$('#q').value='';history.replaceState(null,'',location.pathname+location.search);render();return}
  if(t.closest('#logBtn')){openLog();return}
+ if(t.closest('#addBtn')){openAdd();return}
  if(t.closest('#hoBtn')){openHandover();return}
  if(t.closest('#pull')){const p=st.projects.find(x=>x.repo===st.sel);t.closest('#pull').disabled=true;refreshProject(p).then(()=>{render();toast('Pulled latest from '+p.repo)},x=>{toast(x.message);render()});return}
  if(t.closest('[data-close]')||t.classList.contains('ov')){t.closest('.ov')?.classList.remove('on');return}
