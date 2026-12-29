@@ -46,6 +46,7 @@ A repo appears in the Service Hub when it has a commissioning file (`project.jso
 - **Commissioning:** in the Commissioning app, Projects… → add the job's repo. The app creates `project.json` on the first push.
 - **Service records:** `project-template/` has a sample `service/` folder (site profile, visit log template). The Service Hub's **Hand over to service** button creates `service/site.json` and the handover record for you, so copying the template is optional.
 - **Sites that never went through commissioning:** in the Service Hub, **Add site** → pick the site's existing private repo and fill in what you know. It creates `service/site.json`, and you can log visits right away.
+- **Changing site details later:** open the site → **Site info** or **Access and contacts** → **Edit site details**. It updates `service/site.json`. Sites still in commissioning are handed over first.
 - **Issue form (optional):** to let techs log service calls as GitHub issues, copy `project-template/github-issue-template/service-call.yml` into the project repo at `.github/ISSUE_TEMPLATE/service-call.yml`.
 
 ## Publishing

@@ -161,6 +161,14 @@ mark{background:var(--hv);color:#404040;border-radius:3px;padding:0 1px}
 .kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .copy{border:0;background:none;color:var(--g2);font-size:13px;padding:0 0 0 6px}
 
+.edbar{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 14px}
+.edbar p{margin:0;flex:1;font-size:14px;color:var(--mute)}
+.erow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;margin-bottom:8px}
+.erow.net{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto}
+.erow .btn{padding:0 12px}
+.f>.btn{justify-self:start;align-self:flex-start}
+@media(max-width:600px){.erow{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:12px;border-bottom:1px solid var(--line)}.erow.net{grid-template-columns:repeat(2,minmax(0,1fr))}.erow .btn{grid-column:1/-1;justify-content:center}}
+
 /* search results */
 .rh{font:700 26px/1.2 var(--serif);color:var(--g2);margin:0 0 4px}
 .grp{margin-top:22px}
@@ -386,6 +394,29 @@ mark{background:var(--hv);color:#404040;border-radius:3px;padding:0 1px}
     <div class="f w"><label for="aNotes">Site notes</label><textarea id="aNotes"></textarea></div>
    </div>
    <div class="fa"><span class="msg" id="adMsg" role="status"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="adSave">Add site</button></div>
+  </form>
+ </div>
+</div>
+<div class="ov" id="edOv" role="dialog" aria-modal="true" aria-labelledby="edT">
+ <div class="sheet">
+  <header><h2 id="edT">Edit site details</h2><button class="btn" data-close>Cancel</button></header>
+  <form id="edF" novalidate>
+   <p class="note" id="edNote"></p>
+   <div class="fg" id="edFields">
+    <div class="f w"><label for="eName">Site name</label><input id="eName" required></div>
+    <div class="f"><label for="eCust">Customer</label><input id="eCust" placeholder="Customer or owner"></div>
+    <div class="f"><label for="ePm">Project manager</label><input id="ePm"></div>
+    <div class="f"><label for="eDate">Install date</label><input id="eDate" type="date"></div>
+    <div class="f"><label for="eWar">Warranty ends</label><input id="eWar" type="date"></div>
+    <div class="f w"><label for="eSys">Systems</label><textarea id="eSys" placeholder="One per line, e.g. Q-SYS Core 110f"></textarea></div>
+    <div class="f w"><label for="eRooms">Rooms</label><textarea id="eRooms" placeholder="One per line"></textarea></div>
+    <div class="f w" role="group" aria-labelledby="eNetL"><label id="eNetL">Network</label><div id="eNet"></div><button type="button" class="btn" id="eNetAdd">Add network detail</button></div>
+    <div class="f w"><label for="eNotes">Site notes</label><textarea id="eNotes"></textarea></div>
+    <div class="f w"><label for="eAddr">Site address</label><input id="eAddr" placeholder="Street, city, state"></div>
+    <div class="f w"><label for="eAccess">How to get in</label><textarea id="eAccess" placeholder="Where to check in, parking, rack room key"></textarea></div>
+    <div class="f w" role="group" aria-labelledby="eConL"><label id="eConL">Contacts</label><div id="eCon"></div><button type="button" class="btn" id="eConAdd">Add contact</button></div>
+   </div>
+   <div class="fa"><span class="msg" id="edMsg" role="status"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="edSave">Save changes</button></div>
   </form>
  </div>
 </div>
@@ -697,14 +728,16 @@ function renderDetail(){const main=$('#main');
   <span class="fresh">${st.live?(fr?`Pulled live from repo at ${fr.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'From index'):''}</span>${st.live?'<button class="btn" id="pull" style="height:40px">Refresh</button>':''}</div>
   ${ents.length?`<ul class="tl">${ents.map(e=>entryCard(e,p)).join('')}</ul>`:`<div class="empty">${p.entries.length?'Nothing in this site\'s history matches.':'No visits logged for this site yet. Use Log a visit to start its record.'}</div>`}`
  :st.tab==='comm'&&p.commissioning?renderComm(p)
- :st.tab==='site'?`<div class="grid2"><div class="box"><h3>Systems</h3>${p.systems?.length?`<ul>${p.systems.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:p.commissioning?.gear?.length?`<ul>${p.commissioning.gear.slice(0,12).map(g=>`<li>${esc(g.name)} <span style="color:var(--mute)">× ${g.count}</span></li>`).join('')}</ul><p style="margin:8px 0 0;font-size:13px;color:var(--mute)">From the commissioning equipment list.</p>`:'<p class="empty" style="padding:0;text-align:left">Not filled in. Add systems to service/site.json.</p>'}</div>
+ :st.tab==='site'?`${editBar(p)}<div class="grid2"><div class="box"><h3>Systems</h3>${p.systems?.length?`<ul>${p.systems.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:p.commissioning?.gear?.length?`<ul>${p.commissioning.gear.slice(0,12).map(g=>`<li>${esc(g.name)} <span style="color:var(--mute)">× ${g.count}</span></li>`).join('')}</ul><p style="margin:8px 0 0;font-size:13px;color:var(--mute)">From the commissioning equipment list.</p>`:'<p class="empty" style="padding:0;text-align:left">Not filled in.</p>'}</div>
   <div class="box"><h3>Network</h3>${p.network?.length?`<dl class="kv">${p.network.map(n=>`<dt>${esc(n.label)}</dt><dd>${esc(n.value)}<button class="copy" data-copy="${esc(n.value)}">Copy</button></dd>`).join('')}</dl>`:'<p class="empty" style="padding:0;text-align:left">No network details on file.</p>'}</div>
   <div class="box"><h3>Rooms</h3>${p.rooms?.length?`<div class="tags" style="margin:0">${p.rooms.map(r=>`<span class="tag">${esc(r)}</span>`).join('')}</div>`:'—'}</div>
   <div class="box"><h3>Site notes</h3>${p.notes?md(p.notes):'<p class="empty" style="padding:0;text-align:left">No notes.</p>'}</div></div>
   <p style="margin-top:18px"><a href="${esc(p.url||`https://github.com/${cfg.org}/${p.repo}`)}" target="_blank" rel="noopener">Open ${esc(p.repo)} in GitHub</a></p>`
- :`<div class="grid2"><div class="box"><h3>Getting in</h3>${p.access?md(p.access):'<p class="empty" style="padding:0;text-align:left">No access notes. Add them to service/site.json.</p>'}<p style="margin:10px 0 0;color:var(--ink2)">${esc(p.address||'')}</p>${p.address?`<p style="margin:8px 0 0"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}" target="_blank" rel="noopener">Open in Maps</a></p>`:''}</div>
+ :`${editBar(p)}<div class="grid2"><div class="box"><h3>Getting in</h3>${p.access?md(p.access):'<p class="empty" style="padding:0;text-align:left">No access notes.</p>'}<p style="margin:10px 0 0;color:var(--ink2)">${esc(p.address||'')}</p>${p.address?`<p style="margin:8px 0 0"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}" target="_blank" rel="noopener">Open in Maps</a></p>`:''}</div>
   <div class="box"><h3>Contacts</h3>${p.contacts?.length?p.contacts.map(c=>`<div style="margin-bottom:10px"><b>${esc(c.name)}</b><div style="color:var(--ink2);font-size:14px">${esc(c.role||'')}</div>${c.phone?`<a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${esc(c.phone)}</a>`:''}${c.email?` <span style="color:var(--mute)">${esc(c.email)}</span>`:''}</div>`).join(''):'<p class="empty" style="padding:0;text-align:left">No contacts on file.</p>'}</div></div>`}</div>`;
  hydrateImages(main,p)}
+
+function editBar(p){return`<div class="edbar">${phaseOf(p)==='commissioning'?'<p>These details can be edited once the site is handed over to service.</p>':'<button class="btn" id="edBtn">Edit site details</button>'}</div>`}
 
 function renderComm(p){const c=p.commissioning,t=c.totals,full=st.commFull[p.repo];
  if(st.live&&!full)loadCommFull(p);
@@ -859,6 +892,56 @@ $('#adF').addEventListener('submit',async ev=>{ev.preventDefault();if($('#adSave
   showSite({...(found||{repo:repo.name,url:repo.html_url,pushedAt:repo.pushed_at,commissioning:null,entries:await issueEntries(repo).catch(()=>[])}),...site,hasSiteFile:true});toast(`${site.name} added`)}
  catch(x){bad(x.message)}finally{$('#adSave').disabled=false}});
 
+/* ---------- edit the site profile ---------- */
+let edS=null; // the edit in progress: {repo, orig, sha, init}
+const ED_ROWS={eNet:[['label','Label, e.g. AV VLAN'],['value','Value']],eCon:[['name','Name'],['role','Role'],['phone','Phone'],['email','Email']]};
+function addRow(box,o={}){const d=document.createElement('div');d.className='erow'+(box==='eNet'?' net':'');d._o=o;
+ d.innerHTML=ED_ROWS[box].map(([k,l])=>`<input data-k="${k}" type="${k==='phone'?'tel':k==='email'?'email':'text'}" aria-label="${l}" placeholder="${l}" value="${esc(o[k])}">`).join('')+'<button type="button" class="btn" data-rm>Remove</button>';
+ $('#'+box).append(d);return d}
+function readRows(box){return[...$('#'+box).children].map(d=>{const o={...d._o};let any=false;
+ for(const i of d.querySelectorAll('[data-k]')){const v=i.value.trim();if(v)any=true;if(v||i.dataset.k in o)o[i.dataset.k]=v}return any?o:null}).filter(Boolean)}
+function fillEdit(s){const lines=a=>(Array.isArray(a)?a:[]).join('\n');
+ for(const[id,k]of[['eName','name'],['eCust','customer'],['ePm','projectManager'],['eDate','installDate'],['eWar','warrantyEnd'],['eNotes','notes'],['eAddr','address'],['eAccess','access']])$('#'+id).value=s[k]||'';
+ $('#eSys').value=lines(s.systems);$('#eRooms').value=lines(s.rooms);
+ for(const[box,a]of[['eNet',s.network],['eCon',s.contacts]]){$('#'+box).innerHTML='';for(const o of Array.isArray(a)?a:[])addRow(box,o)}}
+function readEdit(){const val=id=>$(id).value.trim(),lines=id=>val(id).split('\n').map(s=>s.trim()).filter(Boolean);
+ return{name:val('#eName'),customer:val('#eCust'),address:val('#eAddr'),installDate:val('#eDate'),warrantyEnd:val('#eWar'),projectManager:val('#ePm'),
+  systems:lines('#eSys'),rooms:lines('#eRooms'),network:readRows('eNet'),contacts:readRows('eCon'),access:val('#eAccess'),notes:val('#eNotes')}}
+async function openEdit(){const p=st.projects.find(x=>x.repo===st.sel);if(!p)return;const s=edS={repo:p.repo,orig:null,sha:null,init:null},msg=$('#edMsg');
+ $('#edNote').textContent=st.live?`Saves to service/site.json in ${cfg.org}/${p.repo}.`:'Sample mode: changes stay in this browser tab and are not saved to GitHub.';
+ msg.textContent='';msg.className='msg';fillEdit(p);$('#edSave').disabled=true;$('#edFields').inert=true;$('#edOv').classList.add('on');
+ const first=st.tab==='access'?'#eAddr':'#eName';
+ if(st.live){msg.textContent='Loading the latest details…';
+  try{let f=null;try{f=await gh(`/repos/${cfg.org}/${p.repo}/contents/service/site.json`)}catch(x){if(x.status!==404)throw x}
+   if(f){let j=null;try{j=JSON.parse(unb64(f.content).replace(/^\uFEFF/,''))}catch{}
+    if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('service/site.json in this repo has a typo and can\'t be read. Fix it on GitHub first, then edit here.');
+    s.orig=j;s.sha=f.sha}
+   else{if(p.commissioning)throw new Error('This site has no profile yet. Use Hand over to service to create it.');
+    if(!(await gh(`/repos/${cfg.org}/${p.repo}`)).private)throw new Error('That repo is public. Site details can only go in a private repo.')}}
+  catch(x){if(edS===s){msg.textContent=x.message;msg.className='msg err'}return}
+  if(edS!==s)return;
+  msg.textContent='';if(s.orig)fillEdit({...p,...s.orig})}
+ s.init=readEdit();$('#edFields').inert=false;$('#edSave').disabled=false;$(first).focus();if(first==='#eAddr')$(first).scrollIntoView({block:'center'})}
+$('#eNetAdd').addEventListener('click',()=>addRow('eNet').querySelector('input').focus());
+$('#eConAdd').addEventListener('click',()=>addRow('eCon').querySelector('input').focus());
+$('#edF').addEventListener('click',ev=>{const b=ev.target.closest('[data-rm]');if(b){const add=b.closest('.f').querySelector(':scope>.btn');b.parentElement.remove();add.focus()}});
+$('#edF').addEventListener('submit',async ev=>{ev.preventDefault();const s=edS,msg=$('#edMsg');if($('#edSave').disabled||!s?.init)return;
+ const now=readEdit();if(!now.name){msg.textContent='Fill in the site name.';msg.className='msg err';$('#eName').focus();return}
+ // only touch what was changed, so anything else in the file is kept as it was
+ const changed=Object.fromEntries(Object.entries(now).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(s.init[k])));
+ if(!Object.keys(changed).length){$('#edOv').classList.remove('on');toast('Nothing was changed');return}
+ const apply=()=>{const p=st.projects.find(x=>x.repo===s.repo);if(p)Object.assign(p,changed,{hasSiteFile:true})};
+ if(!st.live){apply();$('#edOv').classList.remove('on');render();toast('Saved in this tab only (sample mode)');return}
+ const site=s.orig?{...s.orig,...changed}:{...now,status:'in-service'};
+ $('#edSave').disabled=true;$('#edFields').inert=true;msg.className='msg';msg.textContent='Saving to GitHub…';
+ try{await gh(`/repos/${cfg.org}/${s.repo}/contents/service/site.json`,{method:'PUT',body:{message:`Update site details (${cfg.tech||store.get('bsh.tech','')||'Service Hub'})`,content:b64(JSON.stringify(site,null,2)+'\n'),...(s.sha?{sha:s.sha}:{})}});
+  apply();saveIndex(`${s.repo} details updated`);if(edS===s)$('#edOv').classList.remove('on');render();toast('Site details saved');
+  // a rescan that was already running may have read the old file
+  if(refreshing)refreshing.then(()=>{if(!st.live)return;apply();saveIndex(`${s.repo} details updated`);render()})}
+ catch(x){const m=x.status===409||x.status===422?'Someone else changed this site while you were editing. Copy anything you need, then close and reopen this form.':x.status===403||x.status===404?'Your GitHub sign-in can\'t save to that repo. It needs Contents write access.':x.message;
+  if(edS===s){msg.textContent=m;msg.className='msg err'}else toast(`${s.repo} was not saved: ${m}`)}
+ finally{if(edS===s){$('#edSave').disabled=false;$('#edFields').inert=false}}});
+
 /* ---------- settings ---------- */
 function openSet(){$('#sOrg').value=cfg.org;$('#sHub').value=cfg.hub;$('#sTok').value=cfg.token;$('#sTech').value=cfg.tech||store.get('bsh.tech','');$('#sApp').value=cfg.app||APP_DEFAULT;$('#setMsg').textContent='';$('#setOv').classList.add('on');setTimeout(()=>$('#sTok').focus(),30)}
 $('#setF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('#setMsg');m.className='msg';m.textContent='Connecting…';
@@ -882,6 +965,7 @@ document.addEventListener('click',ev=>{const t=ev.target;
  if(t.closest('#back')){st.sel=null;st.q='';$('#q').value='';history.replaceState(null,'',location.pathname+location.search);render();return}
  if(t.closest('#logBtn')){openLog();return}
  if(t.closest('#addBtn')){openAdd();return}
+ if(t.closest('#edBtn')){openEdit();return}
  if(t.closest('#hoBtn')){openHandover();return}
  if(t.closest('#pull')){const p=st.projects.find(x=>x.repo===st.sel);t.closest('#pull').disabled=true;refreshProject(p).then(()=>{render();toast('Pulled latest from '+p.repo)},x=>{toast(x.message);render()});return}
  if(t.closest('[data-close]')||t.classList.contains('ov')){t.closest('.ov')?.classList.remove('on');return}
